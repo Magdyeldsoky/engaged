@@ -212,7 +212,7 @@ export default function CountdownAndRSVP() {
               </h4>
             </div>
             <span className="font-cairo text-xs text-luxury-gold/80 bg-luxury-gold/10 px-3 py-1 rounded-full border border-luxury-gold/20">
-              محدث بملف جوجل شيت
+              تهاني الأحباء
             </span>
           </div>
 
