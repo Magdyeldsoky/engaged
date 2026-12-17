@@ -11,7 +11,7 @@ interface Wish {
 export default function CountdownAndRSVP() {
   // ضبط تاريخ الحفل على الجمعة 13-11-2026 الساعة 7:00 مساءً
   const targetDate = new Date('2026-11-13T19:00:00').getTime();
-  const SHEET_API_URL = 'https://api.sheetbest.com/sheets/3d9b5f29-6df8-41d4-bff9-f43608ba3983';
+  const SHEET_API_URL = '/api/wishes';
 
   const [timeLeft, setTimeLeft] = useState({
     days: 0,
@@ -33,11 +33,12 @@ export default function CountdownAndRSVP() {
 
   // 1. جلب التهاني المسجلة سحابياً في Google Sheets عند فتح الموقع
   useEffect(() => {
-    fetch(SHEET_API_URL)
+    fetch(SHEET_API_URL, { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const formattedWishes = data
+        const list = Array.isArray(data) ? data : (data && data.wishes) || [];
+        if (Array.isArray(list) && list.length > 0) {
+          const formattedWishes = list
             .filter((item: any) => item.message && item.message.trim() !== '')
             .map((item: any, index: number) => ({
               id: index,
