@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  background-color: #FDFBF7;
+  color: #2C2A29;
+}
+
+/* إلغاء أي أنيميشن أو ترانزشن للسكاشن والعناصر على الهواتف لتوفير الأداء وجعل السكرول طلقة */
+@media (max-width: 768px), (pointer: coarse) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+.glass-panel {
+  background: rgba(244, 241, 234, 0.95);
+  border: 1px solid rgba(197, 160, 89, 0.3);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #C5A059;
+  border-radius: 3px;
+}
