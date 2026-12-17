@@ -25,11 +25,8 @@ export default function CountdownAndRSVP() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // قائمة التهاني الافتراضية
-  const [wishes, setWishes] = useState<Wish[]>([
-    { id: 1, name: 'أحمد ومي', message: 'ألف مبروك يا مجدي ويا صاحبة النصيب، ربنا يتمم لكم على خير! ❤️' },
-    { id: 2, name: 'عمر مصطفى', message: 'أجمل عروسين في الدنيا، مبارك الخطوبة! 💍' }
-  ]);
+  // تبدأ القائمة فاضية وتتملى من التهاني الحقيقية
+  const [wishes, setWishes] = useState<Wish[]>([]);
 
   // 1. جلب التهاني المسجلة سحابياً في Google Sheets عند فتح الموقع
   useEffect(() => {
@@ -127,7 +124,7 @@ export default function CountdownAndRSVP() {
           تنازلي نحو بدايه خطوه العمر
         </h2>
         <p className="font-cairo text-xs md:text-sm text-luxury-gold mb-8 tracking-widest uppercase">
-          العد التنازلي لحفل خطوبة مجدي وصاحبة النصيب — الجمعة 13 نوفمبر 2026 (7:00 مساءً)
+          فارغ لحين ملأه بالبيانات
         </p>
 
         {/* خانات العد التنازلي */}

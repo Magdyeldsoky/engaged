@@ -24,11 +24,11 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "دعوة خطوبة: مجدي ❤️ صاحبة النصيب",
-  description: "يسرنا دعوتكم لمشاركتنا أجمل لحظات حياتنا في فارغ لحين ملأه بالبيانات - الجمعة 13 نوفمبر 2026 بقرية زوير",
+  description: "دعوة خطوبة مجدي وصاحبة النصيب — فارغ لحين ملأه بالبيانات",
   openGraph: {
     title: "فارغ لحين ملأه بالبيانات",
-    description: "نتشرف بحضوركم لمشاركتنا فرحتنا يوم الجمعة 13 نوفمبر 2026 الساعة 7:00 مساءً بقرية زوير - شبين الكوم",
-    url: "https://engaged-xzcy.vercel.app",
+    description: "نتشرف بحضوركم لمشاركتنا فرحتنا — فارغ لحين ملأه بالبيانات",
+    url: "https://engaged-six.vercel.app",
     siteName: "فارغ لحين ملأه بالبيانات",
     images: [
       {
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "فارغ لحين ملأه بالبيانات",
-    description: "نتشرف بحضوركم لمشاركتنا فرحتنا يوم الجمعة 13 نوفمبر 2026",
+    description: "نتشرف بحضوركم لمشاركتنا فرحتنا — فارغ لحين ملأه بالبيانات",
     images: ["/og-image.jpg"],
   },
 };
