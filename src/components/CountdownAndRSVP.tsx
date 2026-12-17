@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Clock, Send, CheckCircle2, MessageSquareHeart, Heart, User } from 'lucide-react';
 
 interface Wish {
-  id: number;
+  id: string;
   name: string;
   message: string;
 }
@@ -24,6 +24,11 @@ export default function CountdownAndRSVP() {
   const [guestMessage, setGuestMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [adminPass, setAdminPass] = useState<string | null>(null);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminInput, setAdminInput] = useState('');
+  const [adminError, setAdminError] = useState('');
 
   // تبدأ القائمة فاضية وتتملى من التهاني الحقيقية
   const [wishes, setWishes] = useState<Wish[]>([]);
@@ -38,7 +43,7 @@ export default function CountdownAndRSVP() {
           const formattedWishes = list
             .filter((item: any) => item.message && item.message.trim() !== '')
             .map((item: any, index: number) => ({
-              id: index,
+              id: String(item.id || item.at || index),
               name: item.name || 'مهنئ عزيز',
               message: item.message,
             }));
@@ -75,40 +80,116 @@ export default function CountdownAndRSVP() {
   }, [targetDate]);
 
   // 3. إرسال التهنئة إلى Google Sheets وإضافتها مباشرة في القائمة
+  const reloadWishes = async () => {
+    try {
+      const res = await fetch(SHEET_API_URL, { cache: 'no-store' });
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data && data.wishes) || [];
+      if (Array.isArray(list)) {
+        setWishes(
+          list
+            .filter((item: any) => item.message && String(item.message).trim() !== '')
+            .map((item: any, index: number) => ({
+              id: String(item.id || item.at || index),
+              name: item.name || 'مهنئ عزيز',
+              message: item.message,
+            }))
+            .reverse()
+        );
+      }
+    } catch (error) {
+      console.error("تعذر تحديث قائمة التهاني:", error);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestMessage.trim()) return;
 
     setLoading(true);
 
-    const newWishData = {
+    const payload: Record<string, unknown> = {
+      action: editingId ? 'update' : 'create',
       name: guestName.trim() || 'مهنئ عزيز',
       message: guestMessage.trim(),
     };
+    if (editingId) {
+      payload.id = editingId;
+      payload.pass = adminPass || '';
+    }
 
     try {
-      await fetch(SHEET_API_URL, {
+      const res = await fetch(SHEET_API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(newWishData),
+        body: JSON.stringify(payload),
       });
 
-      const newWish: Wish = {
-        id: Date.now(),
-        ...newWishData,
-      };
+      if (!res.ok) throw new Error('save failed ' + res.status);
 
-      setWishes((prev) => [newWish, ...prev]);
-      setSubmitted(true);
+      await reloadWishes();
       setGuestName('');
       setGuestMessage('');
+      setEditingId(null);
+      if (!payload.action || payload.action === 'create') setSubmitted(true);
     } catch (error) {
-      console.error("خطأ في حفظ التهنئة سحابياً:", error);
+      console.error("خطأ في حفظ التهنئة:", error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const unlockAdmin = async () => {
+    setAdminError('');
+    try {
+      const res = await fetch(SHEET_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'check', pass: adminInput }),
+      });
+      if (res.ok) {
+        setAdminPass(adminInput);
+        setAdminInput('');
+        setAdminOpen(false);
+      } else {
+        setAdminError('كلمة السر غلط');
+      }
+    } catch {
+      setAdminError('مفيش اتصال، جرب تاني');
+    }
+  };
+
+  const deleteWish = async (id: string) => {
+    if (!adminPass) return;
+    setLoading(true);
+    try {
+      const res = await fetch(SHEET_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', id, pass: adminPass }),
+      });
+      if (!res.ok) throw new Error('delete failed ' + res.status);
+      setWishes((prev) => prev.filter((w) => w.id !== id));
+    } catch (error) {
+      console.error("تعذر مسح التهنئة:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startEdit = (wish: Wish) => {
+    setEditingId(wish.id);
+    setGuestName(wish.name);
+    setGuestMessage(wish.message);
+    setSubmitted(false);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setGuestName('');
+    setGuestMessage('');
   };
 
   return (
@@ -192,9 +273,18 @@ export default function CountdownAndRSVP() {
                 disabled={loading}
                 className="px-6 py-3.5 rounded-xl bg-luxury-gold text-luxury-black font-cairo font-bold text-sm hover:bg-luxury-gold-light transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer mt-1 disabled:opacity-50"
               >
-                <span>{loading ? 'جاري التسجيل...' : 'إرسال التهنئة'}</span>
+                <span>{loading ? 'جاري التسجيل...' : editingId ? 'حفظ التعديل' : 'إرسال التهنئة'}</span>
                 <Send className="w-4 h-4" />
               </button>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={cancelEdit}
+                  className="text-xs text-luxury-gold/80 underline cursor-pointer self-center"
+                >
+                  إلغاء التعديل
+                </button>
+              )}
             </form>
           )}
         </div>
@@ -208,10 +298,39 @@ export default function CountdownAndRSVP() {
                 سجل تهاني الأحباء ({wishes.length})
               </h4>
             </div>
-            <span className="font-cairo text-xs text-luxury-gold/80 bg-luxury-gold/10 px-3 py-1 rounded-full border border-luxury-gold/20">
-              تهاني الأحباء
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-cairo text-xs text-luxury-gold/80 bg-luxury-gold/10 px-3 py-1 rounded-full border border-luxury-gold/20">
+                تهاني الأحباء
+              </span>
+              <button
+                type="button"
+                onClick={() => { setAdminOpen((v) => !v); setAdminError(''); }}
+                className="font-cairo text-xs text-luxury-gold/70 hover:text-luxury-gold underline cursor-pointer"
+              >
+                {adminPass ? 'إدارة مفتوحة' : 'إدارة'}
+              </button>
+            </div>
           </div>
+
+          {adminOpen && !adminPass && (
+            <div className="flex flex-wrap items-center gap-2 mb-4 px-2">
+              <input
+                type="password"
+                value={adminInput}
+                onChange={(e) => setAdminInput(e.target.value)}
+                placeholder="كلمة السر"
+                className="px-4 py-2 rounded-xl bg-luxury-black/60 border border-luxury-gold/30 text-luxury-cream font-cairo text-sm focus:outline-none focus:border-luxury-gold"
+              />
+              <button
+                type="button"
+                onClick={unlockAdmin}
+                className="px-4 py-2 rounded-xl bg-luxury-gold text-luxury-black font-cairo font-bold text-xs hover:bg-luxury-gold-light transition-colors cursor-pointer"
+              >
+                فتح
+              </button>
+              {adminError && <span className="font-cairo text-xs text-red-400">{adminError}</span>}
+            </div>
+          )}
 
           {/* قائمة التعليقات بسكرول أنيق وقابلة للقراءة */}
           <div className="max-h-[380px] overflow-y-auto space-y-3 pl-1 pr-1 custom-scrollbar">
@@ -238,6 +357,24 @@ export default function CountdownAndRSVP() {
                     <p className="font-cairo text-xs md:text-sm text-luxury-cream/90 leading-relaxed break-words">
                       {wish.message}
                     </p>
+                    {adminPass && (
+                      <div className="flex items-center gap-3 mt-2">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(wish)}
+                          className="font-cairo text-[11px] text-luxury-gold underline cursor-pointer"
+                        >
+                          تعديل
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteWish(wish.id)}
+                          className="font-cairo text-[11px] text-red-400 underline cursor-pointer"
+                        >
+                          حذف
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
